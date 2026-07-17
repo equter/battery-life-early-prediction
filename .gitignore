@@ -1,0 +1,4 @@
+data/
+*.mat
+fade_curves_view.jpg
+__pycache__/

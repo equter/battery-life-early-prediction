@@ -1,0 +1,113 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{ctex}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{amsmath}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\definecolor{accent}{RGB}{20,86,166}
+\definecolor{lightgray}{RGB}{245,246,248}
+\hypersetup{colorlinks=true, urlcolor=accent, linkcolor=accent}
+\setlength{\parskip}{0.4em}
+\usepackage{titlesec}
+\titleformat{\section}{\Large\bfseries\color{accent}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries}{\thesubsection}{0.6em}{}
+\pagestyle{plain}
+
+\begin{document}
+
+\begin{center}
+  {\huge\bfseries 电芯寿命早期预测·方法验证}\\[0.5em]
+  {\large 开题报告补充材料}\\[0.8em]
+  {\color{gray} 2026 AI先锋未来人才大赛 \; · \; 海辰储能命题《AI驱动的电芯寿命预测引擎》}\\[0.3em]
+  {\color{gray} 队伍：电芯算命局 \quad 2026年7月}
+\end{center}
+
+\vspace{0.5em}
+\noindent\colorbox{lightgray}{\parbox{\dimexpr\linewidth-2\fboxsep}{
+\textbf{核心结论}\quad 在正式开题前，我们基于公开数据集完成了命题核心方法论的可行性验证：
+\textbf{仅使用电芯前 100 圈循环数据预测其全寿命（循环寿命），84 颗磷酸铁锂电芯留一法盲测，平均绝对百分比误差（MAPE）13.5\%}——直击命题“基于有限数据实现高精度预测”的核心矛盾。
+}}
+
+\section{验证设置}
+
+\textbf{数据集}\quad MIT/Stanford/Toyota Research Institute 公开数据集（Severson et al., \textit{Nature Energy}, 2019）：A123 APR18650M1A \textbf{磷酸铁锂}电芯，30\,°C 恒温快充循环至 80\% 标称容量。选取 batch~2017-05-12 与 batch~2017-06-30 共 89 颗，剔除官方标注的问题电芯与跨批次延续实验后，\textbf{有效电芯 84 颗}，循环寿命跨度 \textbf{148 -- 1227 圈}。与储能场景同为磷酸铁锂化学体系，方法可迁移。
+
+\textbf{评估方式}\quad 留一法（Leave-One-Out）交叉验证：每颗电芯被预测时，模型从未见过该电芯的任何数据，等价于对“新电芯”的盲测。模型在 $\log_{10}$ 寿命空间训练。
+
+\section{回测结果}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{llcc}
+\toprule
+模型 & 特征 & MAPE & RMSE \\
+\midrule
+单特征线性模型 & $\mathrm{var}\,\Delta Q_{100\text{-}10}(V)$ & 18.0\% & 169 圈 \\
+\textbf{ElasticNet 全特征模型} & 11 个早期循环特征 & \textbf{13.5\%} & \textbf{130 圈} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{pred_vs_true.png}
+\caption*{\small 图 1\quad 预测 vs 真实循环寿命（留一法盲测，对数坐标）。灰色带为 $\pm$15\% 误差区间。}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.82\linewidth]{fade_curves.png}
+\caption*{\small 图 2\quad 84 颗电芯容量衰减曲线族。前 100 圈曲线几乎重叠，最终寿命却相差数倍——早期微弱信号中蕴含寿命指纹，正是数据驱动方法的价值所在。}
+\end{figure}
+
+\clearpage
+
+\section{特征说明（全部仅使用前 100 圈数据）}
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{ll}
+\toprule
+特征 & 物理含义 \\
+\midrule
+$\log_{10}\mathrm{var}\,\Delta Q_{100\text{-}10}(V)$ & 第100圈与第10圈放电电压-容量曲线之差的方差（最强早期指纹） \\
+$\log_{10}\lvert\min \Delta Q\rvert$ & $\Delta Q$ 曲线最小值 \\
+衰减斜率/截距（2--100圈） & 容量衰减曲线线性拟合参数 \\
+$Q_{D,2}$ / 容量爬升幅度 & 初始放电容量 / 前100圈容量峰值与初值之差 \\
+前5圈平均充电时长 & 充电协议强度的代理变量 \\
+内阻初值/最小值/漂移量 & 第2圈内阻、2--100圈最小内阻、第100圈与第2圈之差 \\
+温度积分 & 前100圈平均温度累计 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{对海辰命题的意义与正式方案方向}
+
+\begin{enumerate}[leftmargin=1.4em, itemsep=0.2em]
+  \item \textbf{方法论已验证}：“短期数据 $\to$ 全寿命”在同化学体系公开数据上误差约 13.5\%，证明命题目标可达；
+  \item \textbf{机理+数据融合}：以经验衰减方程为物理先验、ML 学习残差，保证 15--25 年尺度外推不发散；
+  \item \textbf{储能工况域适配}：针对浅充浅放、温度多变的碎片化工况进行特征重建与迁移学习（公开数据预训练 $\to$ 海辰数据微调）；
+  \item \textbf{贝叶斯动态修正}：电站运行数据持续到达时在线校正衰减轨迹，输出带置信区间的 SOH 预测而非单点值；
+  \item \textbf{飞书AI落地}：预测看板（多维表格AI）+ 异常电芯周报（Aily 智能伙伴），构成“预测—预警—决策”闭环。
+\end{enumerate}
+
+\section{可复现性}
+
+代码、特征提取与建模脚本已开源整理（见报名表链接），复现步骤：
+
+{\small
+\begin{verbatim}
+pip install -r requirements.txt
+python extract_features.py data/batch1_2017-05-12.mat features_b1.csv
+python extract_features.py data/batch2_2017-06-30.mat features_b2.csv
+python train_model.py features_b1.csv features_b2.csv
+\end{verbatim}
+}
+
+\noindent\textbf{数据与引用}\quad 数据集：\url{https://data.matr.io/1/}（CC BY 4.0）；Severson, K.A., Attia, P.M., et al. \textit{Data-driven prediction of battery cycle life before capacity degradation.} Nature Energy 4, 383--391 (2019).
+
+\end{document}
